@@ -1,0 +1,4 @@
+node_modules/*
+out/*
+.vscodeignore
+eu4-localization-helper-0.1.0.vsix

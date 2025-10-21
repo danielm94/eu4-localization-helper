@@ -1,0 +1,66 @@
+{
+  "name": "eu4-localization-helper",
+  "displayName": "EU4 Localization Helper",
+  "description": "Create a mirrored localisation .yml from the current .txt file path for EU4 modding.",
+  "version": "0.1.0",
+  "publisher": "your-name",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:eu4.createLocalizationFromFile",
+    "onCommand:eu4.createLocalizationKeyFromSelection",
+    "onCommand:eu4.textColorTool"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "eu4.createLocalizationFromFile",
+        "title": "Create Localization From File"
+      },
+      {
+        "command": "eu4.createLocalizationKeyFromSelection",
+        "title": "Create Localization Key From Selection"
+      },
+      {
+        "command": "eu4.textColorTool",
+        "title": "EU4: Text Color Tool"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "eu4.createLocalizationFromFile",
+        "key": "ctrl+k ctrl+l",
+        "when": "editorTextFocus && resourceExtname =~ /\\.txt$/i"
+      },
+      {
+        "command": "eu4.createLocalizationKeyFromSelection",
+        "key": "ctrl+k l",
+        "when": "editorTextFocus && resourceExtname =~ /\\.txt$/i"
+      },
+      {
+        "command": "eu4.textColorTool",
+        "key": "ctrl+k ctrl+q",
+        "when": "editorTextFocus && resourceExtname =~ /\\.yml$/i"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "lint": "eslint . --ext ts"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.30",
+    "@types/vscode": "^1.95.0",
+    "typescript": "^5.6.2",
+    "eslint": "^9.9.0",
+    "@typescript-eslint/eslint-plugin": "^8.6.0",
+    "@typescript-eslint/parser": "^8.6.0"
+  }
+}
