@@ -1,5 +1,7 @@
 # EU4 Localization Helper
 
+I vibe coded this so use at your own peril.
+
 VS Code extension to speed up **Europa Universalis IV** modding workflows:
 
 * Create mirrored **localisation `.yml`** files for any `.txt` script.
