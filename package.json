@@ -13,7 +13,8 @@
   "activationEvents": [
     "onCommand:eu4.createLocalizationFromFile",
     "onCommand:eu4.createLocalizationKeyFromSelection",
-    "onCommand:eu4.textColorTool"
+    "onCommand:eu4.textColorTool",
+    "onCommand:eu4.wrapWithNot"
   ],
   "main": "./out/extension.js",
   "contributes": {
@@ -29,6 +30,10 @@
       {
         "command": "eu4.textColorTool",
         "title": "EU4: Text Color Tool"
+      },
+      {
+        "command": "eu4.wrapWithNot",
+        "title": "EU4: Wrap With NOT"
       }
     ],
     "keybindings": [
@@ -46,6 +51,11 @@
         "command": "eu4.textColorTool",
         "key": "ctrl+k ctrl+q",
         "when": "editorTextFocus && resourceExtname =~ /\\.yml$/i"
+      },
+      {
+        "command": "eu4.wrapWithNot",
+        "key": "ctrl+k ctrl+n",
+        "when": "editorTextFocus && resourceExtname =~ /\\.txt$/i"
       }
     ]
   },

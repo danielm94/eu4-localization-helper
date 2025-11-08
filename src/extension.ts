@@ -150,14 +150,12 @@ export function activate(context: vscode.ExtensionContext) {
         return;
       }
 
-      // Extract selection or expand to a word using WHITESPACE ONLY as boundaries
       const extracted = extractTextForColorWhitespaceOnly(editor);
       if (!extracted) {
         vscode.window.showErrorMessage('No text found at the cursor to colorize.');
         return;
       }
 
-      // Snippet: §${1}<text>§!$0
       const snippet = new vscode.SnippetString(
         `§\${1}${escapeForSnippet(extracted.text)}§!$0`
       );
@@ -169,7 +167,42 @@ export function activate(context: vscode.ExtensionContext) {
     }
   );
 
-  context.subscriptions.push(createLocFileCmd, createKeyFromSelectionCmd, textColorToolCmd);
+  // Command: Wrap selection/line with NOT block (TXT only)
+  const wrapWithNotCmd = vscode.commands.registerCommand(
+    'eu4.wrapWithNot',
+    async () => {
+      const editor = vscode.window.activeTextEditor;
+      if (!editor) {
+        vscode.window.showErrorMessage('No active editor.');
+        return;
+      }
+
+      const doc = editor.document;
+      const ext = path.extname(doc.uri.fsPath).toLowerCase();
+      if (ext !== '.txt') {
+        vscode.window.showErrorMessage('Wrap With NOT only works in .txt files.');
+        return;
+      }
+
+      const extracted = extractForNot(editor);
+      if (!extracted) {
+        vscode.window.showErrorMessage('No text found to wrap with NOT.');
+        return;
+      }
+
+      const block = `NOT = {\n\t${extracted.text}\n}`;
+      await editor.edit((eb) => {
+        eb.replace(extracted.range, block);
+      }, { undoStopBefore: true, undoStopAfter: true });
+    }
+  );
+
+  context.subscriptions.push(
+    createLocFileCmd,
+    createKeyFromSelectionCmd,
+    textColorToolCmd,
+    wrapWithNotCmd
+  );
 }
 
 export function deactivate() {}
@@ -202,7 +235,7 @@ function isBoundaryChar(ch: string | undefined): boolean {
 /**
  * Extracts a key from the selection or expands from the caret across the current line,
  * stopping at whitespace/newline or any STOP_CHARS, then trims/cleans edges.
- * (Used by the .txt localization-key command; unchanged.)
+ * (Used by the .txt localization-key command.)
  */
 function extractKeyFromSelectionOrWord(editor: vscode.TextEditor): string | null {
   const { document, selection } = editor;
@@ -269,11 +302,9 @@ function extractTextForColorWhitespaceOnly(
   }
 
   // Caret is on whitespace: prefer the run to the left, else the run to the right
-  // Find end of left run
   let left = pos.character - 1;
   while (left >= 0 && isWs(lineText[left])) left--;
   if (left >= 0) {
-    // Expand left run to its start
     let leftStart = left;
     while (leftStart - 1 >= 0 && !isWs(lineText[leftStart - 1])) leftStart--;
     const text = lineText.slice(leftStart, left + 1);
@@ -297,6 +328,68 @@ function extractTextForColorWhitespaceOnly(
   }
 
   return null;
+}
+
+/* ---- NOT tool extraction (special line/brace rules) ---- */
+
+/**
+ * Extracts text for the NOT wrapper.
+ * Rules:
+ *  - If there is a selection, use it **as is** (no trimming/formatting).
+ *  - Else, work on the current **line**:
+ *      * Treat whitespace and braces { } [ ] as boundaries.
+ *      * Ignore any trailing whitespace/braces at the end of the line.
+ *      * Take everything **after the last '{' or '['** (if any) up to that trailing boundary.
+ *      * If no opening brace exists on the line, take the whole (trimmed-right) line.
+ */
+function extractForNot(
+  editor: vscode.TextEditor
+): { text: string; range: vscode.Range } | null {
+  const { document, selection } = editor;
+
+  if (!selection.isEmpty) {
+    // Use exactly what the user highlighted (as-is)
+    const raw = document.getText(selection);
+    if (raw.length === 0) return null;
+    return { text: raw, range: selection };
+  }
+
+  const pos = selection.active;
+  const line = document.lineAt(pos.line);
+  const text = line.text;
+
+  // Move end pointer left to skip trailing spaces and braces
+  let end = text.length - 1;
+  while (end >= 0 && (/\s/.test(text[end]) || text[end] === '}' || text[end] === ']' )) {
+    end--;
+  }
+  if (end < 0) return null; // empty line effectively
+
+  // Find last opening brace '{' or '[' **before or at** end
+  let lastOpen = -1;
+  for (let i = 0; i <= end; i++) {
+    const ch = text[i];
+    if (ch === '{' || ch === '[') lastOpen = i;
+  }
+
+  let start = 0;
+  if (lastOpen >= 0) {
+    start = lastOpen + 1;
+    // Skip leading whitespace after that brace
+    while (start <= end && /\s/.test(text[start])) start++;
+  } else {
+    // No brace: take from first non-space to 'end'
+    while (start <= end && /\s/.test(text[start])) start++;
+  }
+
+  if (start > end) return null;
+
+  const slice = text.slice(start, end + 1);
+  const range = new vscode.Range(
+    new vscode.Position(pos.line, start),
+    new vscode.Position(pos.line, end + 1)
+  );
+  return { text: slice, range };
 }
 
 /* Snippet escaping for $, }, \ */
