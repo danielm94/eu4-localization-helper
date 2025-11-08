@@ -105,8 +105,10 @@ export function activate(context: vscode.ExtensionContext) {
         const fileFsPath = sourceDoc.uri.fsPath;
         const inCommon = isUnderCommon(rootFsPath, fileFsPath);
         const inEventModifiers = isUnderEventModifiers(rootFsPath, fileFsPath);
+        const inMissions = isUnderMissions(rootFsPath, fileFsPath);
 
         // Only files within "common" qualify for any "desc" behavior
+        let primaryKey = key
         let secondaryKey: string | undefined;
         if (inCommon) {
           secondaryKey = inEventModifiers ? `desc_${key}` : `${key}_desc`;
@@ -116,15 +118,23 @@ export function activate(context: vscode.ExtensionContext) {
             secondaryKey = undefined;
           }
         }
+        else if (inMissions) {
+          primaryKey = `${key}_title`
+          secondaryKey = `${key}_desc`
+          const secondaryRegex = new RegExp(`^\\s*${escapeRegex(secondaryKey)}\\s*:`, 'm');
+          if (secondaryRegex.test(currentText)) {
+            secondaryKey = undefined;
+          }
+        }
 
         // 6) Append main key (and secondary key if applicable) in the correct order, atomically
-        const { caretPos } = await appendKeysAtBottom(locEditor, key, secondaryKey);
+        const { caretPos } = await appendKeysAtBottom(locEditor, primaryKey, secondaryKey);
 
         // Restore caret to the main key’s quotes
         locEditor.selection = new vscode.Selection(caretPos, caretPos);
         locEditor.revealRange(new vscode.Range(caretPos, caretPos), vscode.TextEditorRevealType.InCenter);
         vscode.window.setStatusBarMessage(
-          `Added key: ${key}${secondaryKey ? ` (and ${secondaryKey})` : ''}`,
+          `Added key: ${primaryKey}${secondaryKey ? ` (and ${secondaryKey})` : ''}`,
           3000
         );
       } catch (e) {
@@ -205,7 +215,7 @@ export function activate(context: vscode.ExtensionContext) {
   );
 }
 
-export function deactivate() {}
+export function deactivate() { }
 
 /* ---------------- Utilities ---------------- */
 
@@ -360,7 +370,7 @@ function extractForNot(
 
   // Move end pointer left to skip trailing spaces and braces
   let end = text.length - 1;
-  while (end >= 0 && (/\s/.test(text[end]) || text[end] === '}' || text[end] === ']' )) {
+  while (end >= 0 && (/\s/.test(text[end]) || text[end] === '}' || text[end] === ']')) {
     end--;
   }
   if (end < 0) return null; // empty line effectively
@@ -496,6 +506,15 @@ function isUnderCommon(rootFsPath: string, fileFsPath: string): boolean {
   const rel = path.relative(rootFsPath, fileFsPath);
   const parts = rel.split(path.sep).filter(Boolean);
   return parts.length >= 1 && parts[0] === 'common';
+}
+
+/**
+ * True if source file is under <root>/common
+ */
+function isUnderMissions(rootFsPath: string, fileFsPath: string): boolean {
+  const rel = path.relative(rootFsPath, fileFsPath);
+  const parts = rel.split(path.sep).filter(Boolean);
+  return parts.length >= 1 && parts[0] === 'missions';
 }
 
 /**
