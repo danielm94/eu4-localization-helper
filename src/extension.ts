@@ -106,24 +106,28 @@ export function activate(context: vscode.ExtensionContext) {
         const inCommon = isUnderCommon(rootFsPath, fileFsPath);
         const inEventModifiers = isUnderEventModifiers(rootFsPath, fileFsPath);
         const inMissions = isUnderMissions(rootFsPath, fileFsPath);
+        const inOpinionModifiers = isUnderOpinionModifiers(rootFsPath, fileFsPath);
 
         // Only files within "common" qualify for any "desc" behavior
         let primaryKey = key
         let secondaryKey: string | undefined;
-        if (inCommon) {
-          secondaryKey = inEventModifiers ? `desc_${key}` : `${key}_desc`;
-          // Avoid duplicate secondary key if it already exists
-          const secondaryRegex = new RegExp(`^\\s*${escapeRegex(secondaryKey)}\\s*:`, 'm');
-          if (secondaryRegex.test(currentText)) {
-            secondaryKey = undefined;
+        const isKeyATooltip = isTooltip(primaryKey);
+        if (!isKeyATooltip) {
+          if (inCommon) {
+            secondaryKey = inEventModifiers ? `desc_${key}` : `${key}_desc`;
+            // Avoid duplicate secondary key if it already exists
+            const secondaryRegex = new RegExp(`^\\s*${escapeRegex(secondaryKey)}\\s*:`, 'm');
+            if (inOpinionModifiers || secondaryRegex.test(currentText)) {
+              secondaryKey = undefined;
+            }
           }
-        }
-        else if (inMissions) {
-          primaryKey = `${key}_title`
-          secondaryKey = `${key}_desc`
-          const secondaryRegex = new RegExp(`^\\s*${escapeRegex(secondaryKey)}\\s*:`, 'm');
-          if (secondaryRegex.test(currentText)) {
-            secondaryKey = undefined;
+          else if (inMissions) {
+            primaryKey = `${key}_title`
+            secondaryKey = `${key}_desc`
+            const secondaryRegex = new RegExp(`^\\s*${escapeRegex(secondaryKey)}\\s*:`, 'm');
+            if (secondaryRegex.test(currentText)) {
+              secondaryKey = undefined;
+            }
           }
         }
 
@@ -497,6 +501,25 @@ async function appendKeysAtBottom(
   }
 }
 
+/**
+ * Determines whether a given key string represents a tooltip identifier.
+ *
+ * A key is considered a tooltip if it ends with either "_tt" or "_tooltip".
+ *
+ * @param key - The string key to check.
+ * @returns `true` if the key ends with a tooltip suffix, otherwise `false`.
+ *
+ * @example
+ * ```ts
+ * isTooltip("submit_button_tt");       // true
+ * isTooltip("submit_button_tooltip");  // true
+ * isTooltip("submit_button");          // false
+ * ```
+ */
+function isTooltip(key: string): boolean {
+  return key.endsWith("_tt") || key.endsWith("_tooltip");
+}
+
 /* ---- Path predicates ---- */
 
 /**
@@ -524,4 +547,12 @@ function isUnderEventModifiers(rootFsPath: string, fileFsPath: string): boolean 
   const rel = path.relative(rootFsPath, fileFsPath);
   const parts = rel.split(path.sep).filter(Boolean);
   return parts.length >= 2 && parts[0] === 'common' && parts[1] === 'event_modifiers';
+}
+/**
+ * True if source file is under <root>/common/opinion_modifiers
+ */
+function isUnderOpinionModifiers(rootFsPath: string, fileFsPath: string): boolean {
+  const rel = path.relative(rootFsPath, fileFsPath);
+  const parts = rel.split(path.sep).filter(Boolean);
+  return parts.length >= 2 && parts[0] === 'common' && parts[1] === 'opinion_modifiers';
 }
